@@ -46,6 +46,7 @@ canvas{width:100%;height:220px;display:block}
 .stopl small{font-size:13px;color:var(--mute);display:block}
 .tag{font-size:11px;padding:1px 8px;border-radius:99px;font-weight:600;vertical-align:middle}
 .tag.park{background:var(--acc);color:#fff}.tag.hidden{background:var(--acc2);color:#1a1a1a}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--acc)}
 </style>
 </head>
 <body>
@@ -54,11 +55,12 @@ canvas{width:100%;height:220px;display:block}
 
 <section id="t-log">
   <div class="stats">
-    <div class="stat hi"><b id="sAvg">–</b><span>อัตราสิ้นเปลืองเฉลี่ย (กม./ลิตร)</span></div>
+    <div class="stat hi"><b><span id="sAvg">–</span> <small style="font-size:13px;font-weight:600">กม./ลิตร</small></b><span>อัตราสิ้นเปลืองเฉลี่ย · <span id="sL100">–</span> ลิตร/100 กม.</span></div>
     <div class="stat"><b id="sCpk">–</b><span>บาทต่อกิโลเมตร</span></div>
     <div class="stat"><b id="sMonth">–</b><span>ค่าน้ำมันเดือนนี้ (บาท)</span></div>
-    <div class="stat"><b id="sLast">–</b><span>กม./ลิตร ครั้งล่าสุด</span></div>
+    <div class="stat"><b id="sLast">–</b><span>กม./ลิตร ล่าสุด (ช่วงเติมครั้งก่อน→ล่าสุด)</span></div>
   </div>
+  <div class="card"><h2>เทียบกับค่ามาตรฐานของรุ่น</h2><div id="cmp"></div></div>
   <div class="card">
     <h2>เติมน้ำมันครั้งใหม่</h2>
     <div class="row"><div><label>วันที่</label><input type="date" id="fDate"></div>
@@ -114,7 +116,10 @@ canvas{width:100%;height:220px;display:block}
 
 <section id="t-set" class="hide">
   <div class="card"><h2>รถของฉัน</h2>
-    <label>ชื่อ/รุ่นรถ</label><input id="bikeName" placeholder="เช่น Honda Wave 125">
+    <label>ชื่อ/รุ่นรถ</label><input id="bikeName" list="bikeList" placeholder="เช่น Zontes 368G"><datalist id="bikeList"></datalist>
+    <label>ค่าอ้างอิงอัตราสิ้นเปลืองของรุ่นนี้ (กม./ลิตร)</label><input id="bikeRef" type="number" step="0.1" inputmode="decimal" placeholder="รุ่นที่รู้จักจะเติมให้ ถ้าไม่มีให้ค้นหาแล้วกรอกเอง">
+    <p class="note" id="refSrc"></p>
+    <button class="alt" id="refSearch">ค้นหาค่าอัตราสิ้นเปลืองของรุ่นนี้บนเน็ต</button>
     <button id="bikeSave">บันทึก</button></div>
   <div class="card"><h2>ข้อมูล</h2>
     <button class="alt" id="bkBtn">สำรองข้อมูล (ไฟล์ JSON)</button>
@@ -140,6 +145,7 @@ let S={fills:[],prices:{},brand:'PTT',bike:''};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const f1=n=>f2(n,1);
 const f2=(n,d=2)=>isFinite(n)?Number(n).toLocaleString('th-TH',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
 
 function opts(sel,list,val){sel.innerHTML=list.map(x=>`<option${x===val?' selected':''}>${x}</option>`).join('')}
@@ -168,13 +174,13 @@ function analyse(){
 function render(){
   const segs=analyse();
   const km=segs.reduce((s,x)=>s+x.km,0),lt=segs.reduce((s,x)=>s+x.lit,0);
-  $('sAvg').textContent=lt?f2(km/lt):'–';
+  $('sAvg').textContent=lt?f1(km/lt):'–';$('sL100').textContent=lt?f1(100*lt/km):'–';
   const cs=segs.reduce((s,x)=>s+x.cpk*x.km,0);
   $('sCpk').textContent=km?f2(cs/km):'–';
-  $('sLast').textContent=segs.length?f2(segs[segs.length-1].kmpl):'–';
+  $('sLast').textContent=segs.length?f1(segs[segs.length-1].kmpl):'–';
   const m=new Date().toISOString().slice(0,7);
   $('sMonth').textContent=f2(S.fills.filter(f=>f.date.startsWith(m)).reduce((s,f)=>s+f.total,0),0);
-  $('bikeLine').textContent=S.bike||'ข้อมูลเก็บในเครื่องนี้';
+  $('bikeLine').textContent=S.bike||'ข้อมูลเก็บในเครื่องนี้';compare(lt?km/lt:null);
   const h=[...S.fills].sort((a,b)=>b.date.localeCompare(a.date)||b.odo-a.odo);
   $('hist').innerHTML=h.length?h.map(f=>`<div class="item"><div><b>${f.date}</b> · ${f.brand}<small>${f.type} · ${f2(f.lit)} ลิตร · ไมล์ ${f2(f.odo,0)}${f.full?'':' · ไม่เต็มถัง'}</small></div><div style="text-align:right"><b>${f2(f.total)} ฿</b><br><button class="del" data-del="${f.id}">ลบ</button></div></div>`).join(''):'<p class="note">ยังไม่มีข้อมูล เริ่มบันทึกการเติมครั้งแรกด้านบน (ต้องเติมเต็มถังอย่างน้อย 2 ครั้งจึงจะคำนวณอัตราสิ้นเปลืองได้)</p>';
   const pl=Object.entries(S.prices);
@@ -245,8 +251,24 @@ $('pSave').onclick=()=>{const v=+$('pVal').value;if(!(v>0))return alert('กร�
 $('pWeb').onclick=()=>window.open('https://www.google.com/search?q='+encodeURIComponent('ราคาน้ำมันวันนี้ '+$('pBrand').value),'_blank');
 
 /* settings */
-$('bikeName').value=S.bike||'';
-$('bikeSave').onclick=()=>{S.bike=$('bikeName').value.trim();save();render()};
+const REF={'Zontes 368G':{v:31.3,src:'ค่าจากสเปกที่เว็บ motorcycledb.com ระบุ 3.2 ลิตร/100 กม. เป็นค่าอ้างอิงของรุ่น ไม่ใช่ผลทดสอบจริงบนถนนไทย'}};
+$('bikeList').innerHTML=Object.keys(REF).map(k=>`<option value="${k}">`).join('');
+const refKey=n=>Object.keys(REF).find(k=>k.toLowerCase()===n.trim().toLowerCase());
+$('bikeName').value=S.bike||'';$('bikeRef').value=S.ref||'';$('refSrc').textContent=S.refSrc||'';
+$('bikeName').addEventListener('input',()=>{const k=refKey($('bikeName').value);if(k){$('bikeRef').value=REF[k].v;$('refSrc').textContent=REF[k].src}});
+$('refSearch').onclick=()=>window.open('https://www.google.com/search?q='+encodeURIComponent(($('bikeName').value||'มอเตอร์ไซค์')+' อัตราสิ้นเปลืองน้ำมัน กม./ลิตร'),'_blank');
+$('bikeSave').onclick=()=>{S.bike=$('bikeName').value.trim();S.ref=+$('bikeRef').value||0;const k=refKey(S.bike);S.refSrc=k&&S.ref===REF[k].v?REF[k].src:'ค่าที่ผู้ใช้กรอกเอง';$('refSrc').textContent=S.refSrc;save();render()};
+function compare(avg){
+  const ref=+S.ref||0,el=$('cmp');
+  if(!S.bike||!ref){el.innerHTML='<p class="note">ไปที่ ⚙️ ตั้งค่า ใส่รุ่นรถและค่าอ้างอิง แล้วจะเทียบกับค่ามาตรฐานของรุ่นให้ที่นี่</p>';return}
+  let h=`<b>${S.bike}</b><br>ค่าอ้างอิง ${f1(ref)} กม./ลิตร (${f1(100/ref)} ลิตร/100 กม.)`;
+  if(avg){const d=(avg-ref)/ref*100;
+    h+=`<div class="bar"><i style="width:${Math.min(100,avg/ref*100)}%"></i></div>ของคุณ <b>${f1(avg)} กม./ลิตร</b> · ${d>=0?'ดีกว่า':'ต่ำกว่า'}ค่าอ้างอิง ${Math.abs(d).toFixed(0)}%`;
+    h+='<p class="note">'+(d>=-10?'ใกล้เคียงหรือดีกว่าค่าอ้างอิง ถือว่าดีมาก':d>=-30?'ต่ำกว่าค่าอ้างอิงเล็กน้อย พบได้บ่อย เพราะค่าอ้างอิงมักวัดในสภาพทดสอบ ใช้จริงมีรถติด โหลดหนัก หรือความเร็วสูงกว่า':'ต่ำกว่าค่าอ้างอิงค่อนข้างมาก ลองเช็คลมยาง สายพาน/โซ่ ไส้กรองอากาศ หัวเทียน และสไตล์การขับ')+'</p>'}
+  else h+='<p class="note">เติมเต็มถังอย่างน้อย 2 ครั้งเพื่อให้คำนวณและเทียบได้</p>';
+  if(S.refSrc)h+='<p class="note">ที่มาค่าอ้างอิง: '+S.refSrc+'</p>';
+  el.innerHTML=h;
+}
 $('bkBtn').onclick=()=>dl('fuel-backup.json',new Blob([JSON.stringify(S)],{type:'application/json'}));
 $('rsFile').onchange=e=>{const r=new FileReader();r.onload=()=>{try{S=Object.assign(S,JSON.parse(r.result));save();render();alert('กู้คืนแล้ว')}catch(x){alert('ไฟล์ไม่ถูกต้อง')}};r.readAsText(e.target.files[0])};
 $('clrBtn').onclick=()=>{if(confirm('ลบข้อมูลทั้งหมดในเครื่อง?')){S.fills=[];S.prices={};save();render()}};
