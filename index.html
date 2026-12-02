@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e5a4e">
+<title>บันทึกน้ำมันมอเตอร์ไซค์</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai+Looped:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1ee;--card:#fff;--ink:#14211f;--mute:#5d6b68;--line:#d5dcd8;--acc:#0e5a4e;--acc2:#f0a500;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1816;--card:#182421;--ink:#e8efec;--mute:#93a39e;--line:#2b3a36;--acc:#3fb59f;--acc2:#f0a500;--bad:#ff8a80}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans Thai Looped",system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
+header{background:var(--acc);color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:19px;font-weight:700}
+header p{margin:0;font-size:13px;opacity:.85}
+main{padding:14px;max-width:560px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+input,select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 14px;background:var(--acc);color:#fff;width:100%;margin-top:10px}
+button.alt{background:transparent;color:var(--acc);border:1.5px solid var(--acc)}
+button.sm{width:auto;padding:6px 10px;margin:0;font-size:13px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:24px;line-height:1.2}.stat span{font-size:12px;color:var(--mute)}
+.stat.hi{background:var(--acc);color:#fff;border-color:var(--acc)}.stat.hi span{color:#fff;opacity:.85}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--mute);margin:0;border-radius:0;padding:10px 2px;font-size:12px}
+nav button.on{color:var(--acc)}nav button i{display:block;font-style:normal;font-size:20px}
+.item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:8px}
+.item:last-child{border:0}.item small{color:var(--mute);display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{width:auto;margin:0;padding:8px 14px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:99px;font-weight:600}
+.chip.on{background:var(--acc2);border-color:var(--acc2);color:#1a1a1a}
+canvas{width:100%;height:220px;display:block}
+.hide{display:none}.note{font-size:13px;color:var(--mute)}
+.del{background:none;color:var(--bad);padding:4px 8px;margin:0;width:auto}
+.stopl{display:flex;gap:10px;align-items:flex-start;margin:0;color:var(--ink);font-size:15px}
+.stopl input{width:22px;height:22px;flex:none;margin-top:3px}
+.stopl small{font-size:13px;color:var(--mute);display:block}
+.tag{font-size:11px;padding:1px 8px;border-radius:99px;font-weight:600;vertical-align:middle}
+.tag.park{background:var(--acc);color:#fff}.tag.hidden{background:var(--acc2);color:#1a1a1a}
+</style>
+</head>
+<body>
+<header><h1>⛽ บันทึกน้ำมันมอเตอร์ไซค์</h1><p id="bikeLine">ข้อมูลเก็บในเครื่องนี้</p></header>
+<main>
+
+<section id="t-log">
+  <div class="stats">
+    <div class="stat hi"><b id="sAvg">–</b><span>อัตราสิ้นเปลืองเฉลี่ย (กม./ลิตร)</span></div>
+    <div class="stat"><b id="sCpk">–</b><span>บาทต่อกิโลเมตร</span></div>
+    <div class="stat"><b id="sMonth">–</b><span>ค่าน้ำมันเดือนนี้ (บาท)</span></div>
+    <div class="stat"><b id="sLast">–</b><span>กม./ลิตร ครั้งล่าสุด</span></div>
+  </div>
+  <div class="card">
+    <h2>เติมน้ำมันครั้งใหม่</h2>
+    <div class="row"><div><label>วันที่</label><input type="date" id="fDate"></div>
+    <div><label>เลขไมล์ (กม.)</label><input type="number" id="fOdo" inputmode="decimal"></div></div>
+    <div class="row"><div><label>ปั๊ม</label><select id="fBrand"></select></div>
+    <div><label>ชนิดน้ำมัน</label><select id="fType"></select></div></div>
+    <div class="row"><div><label>ราคา/ลิตร (บาท)</label><input type="number" id="fPrice" step="0.01" inputmode="decimal"></div>
+    <div><label>จำนวนลิตร</label><input type="number" id="fLit" step="0.01" inputmode="decimal"></div></div>
+    <label>ยอดรวม (บาท) — ใส่ราคา/ลิตรกับลิตรแล้วคำนวณให้ หรือกรอกยอดเอง</label>
+    <input type="number" id="fTotal" step="0.01" inputmode="decimal">
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="fFull" checked style="width:auto"> เติมจนเต็มถัง</label>
+    <button id="addBtn">บันทึกการเติม</button>
+  </div>
+  <div class="card"><h2>ประวัติ</h2><div id="hist"></div></div>
+</section>
+
+<section id="t-chart" class="hide">
+  <div class="card"><h2>กม./ลิตร แต่ละครั้ง</h2><canvas id="c1"></canvas>
+    <button class="alt" data-png="c1">บันทึกกราฟเป็นรูป</button></div>
+  <div class="card"><h2>ค่าน้ำมันรายเดือน (บาท)</h2><canvas id="c2"></canvas>
+    <button class="alt" data-png="c2">บันทึกกราฟเป็นรูป</button></div>
+  <div class="card"><h2>ส่งออกข้อมูล</h2>
+    <button id="csvBtn">ดาวน์โหลดไฟล์ CSV (เปิดใน Excel / Sheets)</button>
+    <button class="alt" id="repBtn">ดาวน์โหลดรายงานกราฟ (รูปภาพ)</button>
+    <p class="note">ไฟล์จะอยู่ในโฟลเดอร์ ดาวน์โหลด ของมือถือ</p></div>
+</section>
+
+<section id="t-pump" class="hide">
+  <div class="card"><h2>เลือกปั๊มที่อยากเติม</h2><div class="chips" id="chips"></div>
+    <button id="findBtn">📍 หาปั๊มใกล้ฉัน</button>
+    <p class="note" id="locNote">จะเปิดแผนที่ค้นหาปั๊มยี่ห้อที่เลือก รอบตำแหน่งปัจจุบันของคุณ</p>
+    <button class="alt" id="anyBtn">ดูปั๊มทุกยี่ห้อใกล้ฉัน</button></div>
+  <div class="card"><h2>ราคาน้ำมันวันนี้</h2>
+    <div class="row"><div><label>ปั๊ม</label><select id="pBrand"></select></div>
+    <div><label>ชนิด</label><select id="pType"></select></div></div>
+    <label>ราคา/ลิตร (บาท)</label><input type="number" id="pVal" step="0.01" inputmode="decimal">
+    <button id="pSave">บันทึกราคา</button>
+    <button class="alt" id="pWeb">เช็คราคาล่าสุดบนเว็บ</button>
+    <div id="pList" style="margin-top:8px"></div>
+    <p class="note">ราคาที่บันทึกจะถูกใส่ให้อัตโนมัติตอนบันทึกการเติม</p></div>
+</section>
+
+<section id="t-trip" class="hide">
+  <div class="card"><h2>วางแผนเส้นทางท่องเที่ยว</h2>
+    <label>ต้นทาง</label><input id="tFrom" value="โรงพยาบาลครบุรี">
+    <label>ปลายทาง</label><input id="tTo" value="จังหวัดน่าน">
+    <div class="chips" id="tFilter" style="margin-top:12px"></div>
+    <p class="note" id="tCount"></p>
+    <button id="tGo">เปิดเส้นทางใน Google Maps</button>
+    <p class="note">รายการด้านล่างเรียงตามแนว ชัยภูมิ → เพชรบูรณ์ → พิษณุโลก → อุตรดิตถ์ → น่าน ติ๊กจุดที่อยากแวะ แล้วกดปุ่มด้านบนเพื่อสร้างเส้นทางพร้อมจุดแวะ ตรวจวันเปิด-ปิดและสภาพถนนก่อนเดินทางทุกครั้ง</p></div>
+  <div id="tList"></div>
+</section>
+
+<section id="t-set" class="hide">
+  <div class="card"><h2>รถของฉัน</h2>
+    <label>ชื่อ/รุ่นรถ</label><input id="bikeName" placeholder="เช่น Honda Wave 125">
+    <button id="bikeSave">บันทึก</button></div>
+  <div class="card"><h2>ข้อมูล</h2>
+    <button class="alt" id="bkBtn">สำรองข้อมูล (ไฟล์ JSON)</button>
+    <label>กู้คืนจากไฟล์สำรอง</label><input type="file" id="rsFile" accept=".json">
+    <button class="alt" id="clrBtn" style="color:var(--bad);border-color:var(--bad)">ลบข้อมูลทั้งหมด</button></div>
+</section>
+</main>
+
+<nav id="nav">
+  <button data-t="log" class="on"><i>📝</i>บันทึก</button>
+  <button data-t="chart"><i>📊</i>กราฟ</button>
+  <button data-t="pump"><i>📍</i>ปั๊ม</button>
+  <button data-t="trip"><i>🧭</i>เที่ยว</button>
+  <button data-t="set"><i>⚙️</i>ตั้งค่า</button>
+</nav>
+
+<script>
+const BRANDS=['PTT','PT','Caltex','Bangchak','Shell','Esso','Susco','Pure'];
+const MAPQ={PTT:'ปั๊มน้ำมัน ปตท PTT Station',PT:'ปั๊มน้ำมัน พีที PT',Caltex:'ปั๊มน้ำมัน คาลเท็กซ์ Caltex',Bangchak:'ปั๊มน้ำมัน บางจาก',Shell:'ปั๊มน้ำมัน เชลล์ Shell',Esso:'ปั๊มน้ำมัน เอสโซ่ Esso',Susco:'ปั๊มน้ำมัน ซัสโก้ Susco',Pure:'ปั๊มน้ำมัน เพียวร์ Pure'};
+const TYPES=['แก๊สโซฮอล์ 95','แก๊สโซฮอล์ 91','E20','เบนซิน 95'];
+const KEY='moto_fuel_v1';
+let S={fills:[],prices:{},brand:'PTT',bike:''};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const f2=(n,d=2)=>isFinite(n)?Number(n).toLocaleString('th-TH',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+
+function opts(sel,list,val){sel.innerHTML=list.map(x=>`<option${x===val?' selected':''}>${x}</option>`).join('')}
+['fBrand','pBrand'].forEach(i=>opts($(i),BRANDS,S.brand));
+['fType','pType'].forEach(i=>opts($(i),TYPES,TYPES[0]));
+$('fDate').value=new Date().toISOString().slice(0,10);
+
+function fillPrice(){const p=S.prices[$('fBrand').value+'|'+$('fType').value];if(p)$('fPrice').value=p.price;calc()}
+function calc(){const p=+$('fPrice').value,l=+$('fLit').value;if(p>0&&l>0)$('fTotal').value=(p*l).toFixed(2)}
+['fPrice','fLit'].forEach(i=>$(i).addEventListener('input',calc));
+['fBrand','fType'].forEach(i=>$(i).addEventListener('change',fillPrice));
+
+function analyse(){
+  const a=[...S.fills].sort((x,y)=>x.odo-y.odo);
+  let lastFull=null,lit=0,cost=0;const segs=[];
+  a.forEach(f=>{
+    lit+=f.lit;cost+=f.total;
+    if(f.full){
+      if(lastFull!==null&&lit>0&&f.odo>lastFull){segs.push({date:f.date,odo:f.odo,kmpl:(f.odo-lastFull)/lit,cpk:cost/(f.odo-lastFull),km:f.odo-lastFull,lit})}
+      lastFull=f.odo;lit=0;cost=0;
+    }
+  });
+  return segs;
+}
+
+function render(){
+  const segs=analyse();
+  const km=segs.reduce((s,x)=>s+x.km,0),lt=segs.reduce((s,x)=>s+x.lit,0);
+  $('sAvg').textContent=lt?f2(km/lt):'–';
+  const cs=segs.reduce((s,x)=>s+x.cpk*x.km,0);
+  $('sCpk').textContent=km?f2(cs/km):'–';
+  $('sLast').textContent=segs.length?f2(segs[segs.length-1].kmpl):'–';
+  const m=new Date().toISOString().slice(0,7);
+  $('sMonth').textContent=f2(S.fills.filter(f=>f.date.startsWith(m)).reduce((s,f)=>s+f.total,0),0);
+  $('bikeLine').textContent=S.bike||'ข้อมูลเก็บในเครื่องนี้';
+  const h=[...S.fills].sort((a,b)=>b.date.localeCompare(a.date)||b.odo-a.odo);
+  $('hist').innerHTML=h.length?h.map(f=>`<div class="item"><div><b>${f.date}</b> · ${f.brand}<small>${f.type} · ${f2(f.lit)} ลิตร · ไมล์ ${f2(f.odo,0)}${f.full?'':' · ไม่เต็มถัง'}</small></div><div style="text-align:right"><b>${f2(f.total)} ฿</b><br><button class="del" data-del="${f.id}">ลบ</button></div></div>`).join(''):'<p class="note">ยังไม่มีข้อมูล เริ่มบันทึกการเติมครั้งแรกด้านบน (ต้องเติมเต็มถังอย่างน้อย 2 ครั้งจึงจะคำนวณอัตราสิ้นเปลืองได้)</p>';
+  const pl=Object.entries(S.prices);
+  $('pList').innerHTML=pl.map(([k,v])=>`<div class="item"><div>${k.replace('|',' · ')}<small>อัปเดต ${v.date}</small></div><b>${f2(v.price)} ฿</b></div>`).join('');
+  draw();
+}
+
+$('addBtn').onclick=()=>{
+  const odo=+$('fOdo').value,lit=+$('fLit').value,price=+$('fPrice').value;
+  let total=+$('fTotal').value;if(!total&&price&&lit)total=price*lit;
+  if(!(odo>0)||!(lit>0)||!(total>0)){alert('กรอกเลขไมล์ จำนวนลิตร และราคา/ยอดรวมให้ครบ');return}
+  S.fills.push({id:Date.now(),date:$('fDate').value,odo,lit,price:price||total/lit,total,full:$('fFull').checked,brand:$('fBrand').value,type:$('fType').value});
+  save();['fOdo','fLit','fTotal'].forEach(i=>$(i).value='');render();
+};
+$('hist').addEventListener('click',e=>{const id=e.target.dataset.del;if(id&&confirm('ลบรายการนี้?')){S.fills=S.fills.filter(f=>f.id!=id);save();render()}});
+
+/* charts */
+function chart(cv,labels,vals,type,color){
+  const dpr=window.devicePixelRatio||1,w=cv.clientWidth||340,h=cv.clientHeight||220;
+  cv.width=w*dpr;cv.height=h*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
+  const cs=getComputedStyle(document.documentElement),ink=cs.getPropertyValue('--mute').trim()||'#666',line=cs.getPropertyValue('--line').trim()||'#ddd',card=cs.getPropertyValue('--card').trim()||'#fff';
+  c.fillStyle=card;c.fillRect(0,0,w,h);c.font='11px sans-serif';
+  if(!vals.length){c.fillStyle=ink;c.textAlign='center';c.fillText('ยังไม่มีข้อมูลพอสำหรับกราฟ',w/2,h/2);return}
+  const L=38,R=10,T=14,B=26,max=Math.max(...vals)*1.15||1,min=type==='line'?Math.min(...vals)*0.85:0;
+  const X=i=>L+(vals.length===1?(w-L-R)/2:i*(w-L-R)/(vals.length-1)),Y=v=>T+(h-T-B)*(1-(v-min)/(max-min||1));
+  c.strokeStyle=line;c.fillStyle=ink;c.textAlign='right';
+  for(let i=0;i<=4;i++){const v=min+(max-min)*i/4,y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(w-R,y);c.stroke();c.fillText(v>=100?v.toFixed(0):v.toFixed(1),L-4,y+4)}
+  c.textAlign='center';const step=Math.ceil(vals.length/6);
+  if(type==='bar'){const bw=Math.min(36,(w-L-R)/vals.length*.6);
+    vals.forEach((v,i)=>{const x=L+(i+.5)*(w-L-R)/vals.length;c.fillStyle=color;c.fillRect(x-bw/2,Y(v),bw,h-B-Y(v));c.fillStyle=ink;if(i%step===0)c.fillText(labels[i],x,h-8)})}
+  else{c.strokeStyle=color;c.lineWidth=2.5;c.beginPath();vals.forEach((v,i)=>i?c.lineTo(X(i),Y(v)):c.moveTo(X(i),Y(v)));c.stroke();
+    vals.forEach((v,i)=>{c.fillStyle=color;c.beginPath();c.arc(X(i),Y(v),3.5,0,7);c.fill();c.fillStyle=ink;if(i%step===0)c.fillText(labels[i],X(i),h-8)})}
+}
+function draw(){
+  const segs=analyse();
+  chart($('c1'),segs.map(s=>s.date.slice(5)),segs.map(s=>+s.kmpl.toFixed(2)),'line','#0e8f78');
+  const mo={};S.fills.forEach(f=>{const k=f.date.slice(0,7);mo[k]=(mo[k]||0)+f.total});
+  const ks=Object.keys(mo).sort();
+  chart($('c2'),ks.map(k=>k.slice(2)),ks.map(k=>+mo[k].toFixed(0)),'bar','#f0a500');
+}
+function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+document.querySelectorAll('[data-png]').forEach(b=>b.onclick=()=>$(b.dataset.png).toBlob(bl=>dl(b.dataset.png==='c1'?'fuel-economy.png':'fuel-monthly.png',bl)));
+$('csvBtn').onclick=()=>{
+  const rows=[['วันที่','ไมล์','ลิตร','ราคา/ลิตร','ยอดรวม','เต็มถัง','ปั๊ม','ชนิด']].concat([...S.fills].sort((a,b)=>a.date.localeCompare(b.date)).map(f=>[f.date,f.odo,f.lit,f.price.toFixed(2),f.total.toFixed(2),f.full?'ใช่':'ไม่',f.brand,f.type]));
+  dl('fuel-log.csv',new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));
+};
+$('repBtn').onclick=()=>{
+  const c=document.createElement('canvas'),a=$('c1'),b=$('c2');c.width=a.width;c.height=a.height*2+80;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#14211f';x.font='bold 24px sans-serif';
+  x.fillText('รายงานน้ำมัน '+(S.bike||''),16,30);x.font='18px sans-serif';x.fillText('เฉลี่ย '+$('sAvg').textContent+' กม./ลิตร · '+$('sCpk').textContent+' บาท/กม.',16,58);
+  x.drawImage(a,0,70);x.drawImage(b,0,70+a.height);c.toBlob(bl=>dl('fuel-report.png',bl));
+};
+
+/* pumps */
+function chips(){$('chips').innerHTML=BRANDS.map(b=>`<button class="chip${b===S.brand?' on':''}" data-b="${b}">${b}</button>`).join('')}
+$('chips').addEventListener('click',e=>{const b=e.target.dataset.b;if(!b)return;S.brand=b;save();chips();$('fBrand').value=b;$('pBrand').value=b;fillPrice()});
+function nearby(q){
+  const go=(la,lo)=>window.open('https://www.google.com/maps/search/'+encodeURIComponent(q)+(la?`/@${la},${lo},15z`:''),'_blank');
+  if(!navigator.geolocation){go();return}
+  $('locNote').textContent='กำลังหาตำแหน่งของคุณ...';
+  navigator.geolocation.getCurrentPosition(p=>{$('locNote').textContent=`ตำแหน่งปัจจุบัน ${p.coords.latitude.toFixed(4)}, ${p.coords.longitude.toFixed(4)}`;go(p.coords.latitude,p.coords.longitude)},
+    ()=>{$('locNote').textContent='เปิดตำแหน่งไม่ได้ จะค้นหาจากตำแหน่งใน Google Maps แทน (ตรวจสอบการอนุญาตตำแหน่งของเบราว์เซอร์)';go()},{enableHighAccuracy:true,timeout:12000});
+}
+$('findBtn').onclick=()=>nearby(MAPQ[S.brand]);
+$('anyBtn').onclick=()=>nearby('ปั๊มน้ำมัน');
+$('pBrand').onchange=$('pType').onchange=()=>{const p=S.prices[$('pBrand').value+'|'+$('pType').value];$('pVal').value=p?p.price:''};
+$('pSave').onclick=()=>{const v=+$('pVal').value;if(!(v>0))return alert('กรอกราคา');S.prices[$('pBrand').value+'|'+$('pType').value]={price:v,date:new Date().toISOString().slice(0,10)};save();render();fillPrice()};
+$('pWeb').onclick=()=>window.open('https://www.google.com/search?q='+encodeURIComponent('ราคาน้ำมันวันนี้ '+$('pBrand').value),'_blank');
+
+/* settings */
+$('bikeName').value=S.bike||'';
+$('bikeSave').onclick=()=>{S.bike=$('bikeName').value.trim();save();render()};
+$('bkBtn').onclick=()=>dl('fuel-backup.json',new Blob([JSON.stringify(S)],{type:'application/json'}));
+$('rsFile').onchange=e=>{const r=new FileReader();r.onload=()=>{try{S=Object.assign(S,JSON.parse(r.result));save();render();alert('กู้คืนแล้ว')}catch(x){alert('ไฟล์ไม่ถูกต้อง')}};r.readAsText(e.target.files[0])};
+$('clrBtn').onclick=()=>{if(confirm('ลบข้อมูลทั้งหมดในเครื่อง?')){S.fills=[];S.prices={};save();render()}};
+
+/* tabs */
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['log','chart','pump','trip','set'].forEach(t=>$('t-'+t).classList.toggle('hide',t!==b.dataset.t));
+  if(b.dataset.t==='chart')draw();window.scrollTo(0,0)});
+
+S.trip=S.trip||[];
+const STOPS=[
+{g:'ชัยภูมิ',k:'park',n:'อุทยานฯ ตาดโตน',q:'อุทยานแห่งชาติตาดโตน ชัยภูมิ',d:'น้ำตกหินหลายชั้นใกล้ตัวเมือง แวะพักง่าย'},
+{g:'ชัยภูมิ',k:'park',n:'อุทยานฯ ป่าหินงาม',q:'อุทยานแห่งชาติป่าหินงาม ชัยภูมิ',d:'ลานหินรูปทรงแปลกตา ทุ่งกระเจียวบานช่วงฝน (ราว มิ.ย.–ส.ค.)'},
+{g:'ชัยภูมิ',k:'park',n:'อุทยานฯ ภูแลนคา',q:'อุทยานแห่งชาติภูแลนคา ชัยภูมิ',d:'ผืนป่าเขาเงียบๆ จุดชมวิวและทางเดินป่า คนน้อย'},
+{g:'เพชรบูรณ์',k:'park',n:'อุทยานฯ น้ำหนาว',q:'อุทยานแห่งชาติน้ำหนาว เพชรบูรณ์',d:'อากาศเย็น ป่าเขา ถ้ำ มีลานกางเต็นท์'},
+{g:'เพชรบูรณ์',k:'hidden',n:'ภูทับเบิก',q:'ภูทับเบิก เพชรบูรณ์',d:'ไร่ผักบนเขา หมู่บ้านม้ง ทะเลหมอกตอนเช้า (ทางโค้งชัน ระวังมอเตอร์ไซค์)'},
+{g:'เพชรบูรณ์',k:'park',n:'อุทยานฯ ทุ่งแสลงหลวง',q:'อุทยานแห่งชาติทุ่งแสลงหลวง',d:'ทุ่งหญ้าและป่าสนกว้าง ขับชมวิวได้ทั้งวัน'},
+{g:'พิษณุโลก',k:'park',n:'อุทยานฯ ภูหินร่องกล้า',q:'อุทยานแห่งชาติภูหินร่องกล้า',d:'ลานหินและเรื่องราวประวัติศาสตร์ในอดีต'},
+{g:'พิษณุโลก',k:'hidden',n:'วังนกแอ่น',q:'วังนกแอ่น พิษณุโลก',d:'ลำธารน้ำใส ธรรมชาติร่มรื่น อ.วัดโบสถ์'},
+{g:'พิษณุโลก',k:'park',n:'อุทยานฯ ชาติตระการ',q:'อุทยานแห่งชาติชาติตระการ พิษณุโลก',d:'น้ำตกและลานหินกลางป่า'},
+{g:'อุตรดิตถ์',k:'park',n:'อุทยานฯ ภูสอยดาว',q:'อุทยานแห่งชาติภูสอยดาว อุตรดิตถ์',d:'น้ำตกและทุ่งหญ้า ลานสนบนยอดเขา (เช็คสภาพทางขึ้นก่อนไป)'},
+{g:'น่าน',k:'hidden',n:'บ่อเกลือ',q:'บ่อเกลือ น่าน',d:'บ่อน้ำเกลือโบราณบนเขา ชุมชนยังต้มเกลือแบบดั้งเดิม'},
+{g:'น่าน',k:'hidden',n:'บ้านสะปัน',q:'บ้านสะปัน น่าน',d:'หมู่บ้านบนเขา เงียบสงบ อากาศเย็น ทุ่งนาและภูเขา'},
+{g:'น่าน',k:'hidden',n:'ดอยเสมอดาว',q:'ดอยเสมอดาว น่าน',d:'จุดชมทะเลหมอกและพระอาทิตย์ขึ้น (เริ่มดัง ไปแต่เช้า)'},
+{g:'น่าน',k:'park',n:'อุทยานฯ ดอยภูคา',q:'อุทยานแห่งชาติดอยภูคา น่าน',d:'ต้นชมพูภูคาหายาก ออกดอกช่วงอากาศหนาว'},
+{g:'น่าน',k:'park',n:'อุทยานฯ ศรีน่าน',q:'อุทยานแห่งชาติศรีน่าน',d:'ผืนป่าใกล้ตัวเมืองน่าน ธรรมชาติและจุดชมวิว'},
+{g:'น่าน',k:'park',n:'อุทยานฯ ขุนสถาน',q:'อุทยานแห่งชาติขุนสถาน',d:'ป่าเขาแถบรอยต่อน่าน–พะเยา คนน้อย'},
+{g:'น่าน',k:'park',n:'อุทยานฯ แม่จริม',q:'อุทยานแห่งชาติแม่จริม น่าน',d:'น้ำตกและแก่งกลางป่า ร่มรื่น'}
+];
+let tFilter='all';
+function tripRender(){
+  const f=STOPS.filter(x=>tFilter==='all'||x.k===tFilter),gs=[...new Set(f.map(x=>x.g))];
+  $('tList').innerHTML=gs.map(g=>`<div class="card"><h2>${g}</h2>`+f.filter(x=>x.g===g).map(x=>{const i=STOPS.indexOf(x);return `<div class="item"><label class="stopl"><input type="checkbox" data-i="${i}" ${S.trip.includes(x.n)?'checked':''}><span><b>${x.n}</b> <span class="tag ${x.k}">${x.k==='park'?'อุทยานฯ':'ลับๆ'}</span><small>${x.d}</small></span></label><button class="sm alt" data-m="${i}">แผนที่</button></div>`}).join('')+'</div>').join('');
+  $('tCount').textContent='เลือกแวะแล้ว '+S.trip.length+' จุด (สูงสุด 9)';
+  $('tFilter').innerHTML=[['all','ทั้งหมด'],['hidden','ลับๆ'],['park','อุทยานฯ']].map(([k,t])=>`<button class="chip${tFilter===k?' on':''}" data-f="${k}">${t}</button>`).join('');
+}
+$('tList').addEventListener('click',e=>{const m=e.target.dataset.m;if(m!==undefined)window.open('https://www.google.com/maps/search/'+encodeURIComponent(STOPS[m].q),'_blank')});
+$('tList').addEventListener('change',e=>{const i=e.target.dataset.i;if(i===undefined)return;const n=STOPS[i].n;
+  if(e.target.checked){if(S.trip.length>=9){e.target.checked=false;alert('เลือกได้สูงสุด 9 จุด');return}S.trip.push(n)}else S.trip=S.trip.filter(v=>v!==n);save();tripRender()});
+$('tFilter').addEventListener('click',e=>{if(e.target.dataset.f){tFilter=e.target.dataset.f;tripRender()}});
+$('tGo').onclick=()=>{const wp=STOPS.filter(x=>S.trip.includes(x.n)).map(x=>x.q);
+  let u='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent($('tFrom').value)+'&destination='+encodeURIComponent($('tTo').value);
+  if(wp.length)u+='&waypoints='+encodeURIComponent(wp.join('|'));window.open(u,'_blank')};
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+tripRender();
+chips();fillPrice();render();
+window.addEventListener('resize',draw);
+</script>
+</body>
+</html>
