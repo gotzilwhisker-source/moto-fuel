@@ -104,6 +104,8 @@ canvas{width:100%;height:220px;display:block}
 </section>
 
 <section id="t-trip" class="hide">
+  <div class="chips" id="tSub" style="margin-bottom:12px"><button class="chip on" data-v="plan">🗺 วางแผนเส้นทาง</button><button class="chip" data-v="cost">💰 ค่าใช้จ่ายทริป</button></div>
+  <div id="tPlan">
   <div class="card"><h2>วางแผนเส้นทางท่องเที่ยว</h2>
     <label>ต้นทาง</label><input id="tFrom" value="โรงพยาบาลครบุรี">
     <label>ปลายทาง</label><input id="tTo" value="จังหวัดน่าน">
@@ -112,6 +114,40 @@ canvas{width:100%;height:220px;display:block}
     <button id="tGo">เปิดเส้นทางใน Google Maps</button>
     <p class="note">รายการด้านล่างเรียงตามแนว ชัยภูมิ → เพชรบูรณ์ → พิษณุโลก → อุตรดิตถ์ → น่าน ติ๊กจุดที่อยากแวะ แล้วกดปุ่มด้านบนเพื่อสร้างเส้นทางพร้อมจุดแวะ ตรวจวันเปิด-ปิดและสภาพถนนก่อนเดินทางทุกครั้ง</p></div>
   <div id="tList"></div>
+  </div>
+  <div id="tCost" class="hide">
+    <div class="card"><h2>ทริปของฉัน</h2>
+      <select id="xTrip"></select>
+      <p class="note" id="xInfo"></p>
+      <button class="alt" id="xNew">+ สร้างทริปใหม่</button>
+      <div id="xNewBox" class="hide">
+        <label>ชื่อทริป</label><input id="nName" placeholder="เช่น ครบุรี → น่าน">
+        <div class="row"><div><label>เริ่ม</label><input type="date" id="nStart"></div><div><label>สิ้นสุด</label><input type="date" id="nEnd"></div></div>
+        <div class="row"><div><label>งบประมาณ (บาท)</label><input type="number" id="nBud" inputmode="decimal"></div><div><label>จำนวนคน</label><input type="number" id="nPpl" value="1" min="1" inputmode="numeric"></div></div>
+        <button id="nSave">บันทึกทริป</button>
+      </div>
+    </div>
+    <div id="xBody" class="hide">
+      <div class="stats">
+        <div class="stat hi"><b id="xTot">0</b><span>ค่าใช้จ่ายรวม (บาท)</span></div>
+        <div class="stat"><b id="xLeft">–</b><span id="xLeftL">งบคงเหลือ</span></div>
+        <div class="stat"><b id="xPer">0</b><span>เฉลี่ยต่อคน (บาท)</span></div>
+        <div class="stat"><b id="xDay">0</b><span>เฉลี่ยต่อวัน (บาท)</span></div>
+      </div>
+      <button id="xEnd" style="margin:0 0 12px">🏁 จบทริป / ดูสรุปทั้งหมด</button>
+      <div class="card hide" id="xSum"></div>
+      <div class="card"><h2>บันทึกรายจ่าย</h2>
+        <div class="row"><div><label>วันที่</label><input type="date" id="xDate"></div><div><label>หมวด</label><select id="xCat"></select></div></div>
+        <div class="row"><div><label>จำนวนเงิน (บาท)</label><input type="number" id="xAmt" step="0.01" inputmode="decimal"></div><div><label>หมายเหตุ</label><input id="xNote" placeholder="เช่น ข้าวเที่ยว"></div></div>
+        <button id="xAdd">เพิ่มรายจ่าย</button>
+        <label class="stopl" style="margin-top:12px"><input type="checkbox" id="xFuel"><span>รวมค่าน้ำมันจากบันทึกเติม (ที่วันที่อยู่ในช่วงทริป)</span></label>
+      </div>
+      <div class="card"><h2>สรุปตามหมวด</h2><div id="xCats"></div></div>
+      <div class="card"><h2>รายการทั้งหมด</h2><div id="xList"></div>
+        <button class="alt" id="xCsv">ดาวน์โหลดสรุปทริป (CSV)</button>
+        <button class="alt" id="xDel" style="color:var(--bad);border-color:var(--bad)">ลบทริปนี้</button></div>
+    </div>
+  </div>
 </section>
 
 <section id="t-set" class="hide">
@@ -180,7 +216,7 @@ function render(){
   $('sLast').textContent=segs.length?f1(segs[segs.length-1].kmpl):'–';
   const m=new Date().toISOString().slice(0,7);
   $('sMonth').textContent=f2(S.fills.filter(f=>f.date.startsWith(m)).reduce((s,f)=>s+f.total,0),0);
-  $('bikeLine').textContent=S.bike||'ข้อมูลเก็บในเครื่องนี้';compare(lt?km/lt:null);
+  $('bikeLine').textContent=S.bike||'ข้อมูลเก็บในเครื่องนี้';compare(lt?km/lt:null);if(window.costRender)costRender();
   const h=[...S.fills].sort((a,b)=>b.date.localeCompare(a.date)||b.odo-a.odo);
   $('hist').innerHTML=h.length?h.map(f=>`<div class="item"><div><b>${f.date}</b> · ${f.brand}<small>${f.type} · ${f2(f.lit)} ลิตร · ไมล์ ${f2(f.odo,0)}${f.full?'':' · ไม่เต็มถัง'}</small></div><div style="text-align:right"><b>${f2(f.total)} ฿</b><br><button class="del" data-del="${f.id}">ลบ</button></div></div>`).join(''):'<p class="note">ยังไม่มีข้อมูล เริ่มบันทึกการเติมครั้งแรกด้านบน (ต้องเติมเต็มถังอย่างน้อย 2 ครั้งจึงจะคำนวณอัตราสิ้นเปลืองได้)</p>';
   const pl=Object.entries(S.prices);
@@ -314,6 +350,92 @@ $('tGo').onclick=()=>{const wp=STOPS.filter(x=>S.trip.includes(x.n)).map(x=>x.q)
   let u='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent($('tFrom').value)+'&destination='+encodeURIComponent($('tTo').value);
   if(wp.length)u+='&waypoints='+encodeURIComponent(wp.join('|'));window.open(u,'_blank')};
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+S.trips=S.trips||[];S.exps=S.exps||[];S.cur=S.cur||'';if(S.incFuel===undefined)S.incFuel=true;
+const CATS=['ที่พัก','อาหาร/เครื่องดื่ม','ค่าผ่านทาง/ที่จอด','ค่าเข้าชม/อุทยาน','ซ่อม/อะไหล่','ของฝาก/ช้อปปิ้ง','อื่นๆ'];
+const allCats=()=>CATS.concat(S.cats||[]);
+const today=()=>new Date().toISOString().slice(0,10);
+$('xDate').value=$('nStart').value=$('nEnd').value=today();catRefresh();
+function tripItems(t){
+  const a=S.exps.filter(e=>e.trip===t.id);
+  const f=S.incFuel?S.fills.filter(x=>x.date>=t.start&&x.date<=t.end).map(x=>({id:'f'+x.id,date:x.date,cat:'น้ำมัน',amt:x.total,note:x.brand+' · '+f2(x.lit)+' ลิตร (จากบันทึกเติม)',auto:1})):[];
+  return a.concat(f);
+}
+function costRender(){
+  $('xTrip').innerHTML=S.trips.length?S.trips.map(t=>`<option value="${t.id}"${t.id===S.cur?' selected':''}>${t.name}</option>`).join(''):'<option value="">ยังไม่มีทริป — สร้างทริปใหม่ด้านล่าง</option>';
+  const t=S.trips.find(x=>x.id===S.cur);$('xBody').classList.toggle('hide',!t);
+  $('xInfo').textContent='';if(!t)return;
+  const it=tripItems(t),tot=it.reduce((s,e)=>s+e.amt,0),days=Math.max(1,Math.round((new Date(t.end)-new Date(t.start))/864e5)+1),pp=Math.max(1,t.people||1),left=(t.budget||0)-tot;
+  $('xInfo').textContent=`${t.start} ถึง ${t.end} · ${days} วัน · ${pp} คน`+(t.budget?` · งบ ${f2(t.budget,0)} บาท`:'');
+  $('xTot').textContent=f2(tot,0);$('xPer').textContent=f2(tot/pp,0);$('xDay').textContent=f2(tot/days,0);
+  $('xLeft').textContent=t.budget?f2(Math.abs(left),0):'–';$('xLeft').style.color=left<0?'var(--bad)':'';
+  $('xLeftL').textContent=t.budget?(left>=0?'งบคงเหลือ (บาท)':'เกินงบ (บาท)'):'ยังไม่ได้ตั้งงบ';
+  const by={};it.forEach(e=>by[e.cat]=(by[e.cat]||0)+e.amt);const mx=Math.max(1,...Object.values(by));
+  $('xCats').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin-bottom:8px"><div class="item" style="padding:0;border:0"><span>${k}</span><b>${f2(v,0)} ฿ · ${(v/tot*100).toFixed(0)}%</b></div><div class="bar"><i style="width:${v/mx*100}%"></i></div></div>`).join('')||'<p class="note">ยังไม่มีรายการ</p>';
+  $('xList').innerHTML=it.sort((a,b)=>b.date.localeCompare(a.date)).map(e=>`<div class="item"><div><b>${e.cat}</b><small>${e.date}${e.note?' · '+e.note:''}</small></div><div style="text-align:right"><b>${f2(e.amt)} ฿</b>${e.auto?'':`<br><button class="del" data-xd="${e.id}">ลบ</button>`}</div></div>`).join('')||'<p class="note">ยังไม่มีรายการ</p>';
+  $('xFuel').checked=S.incFuel;
+  $('xEnd').textContent=t.done?'🏁 ดูสรุปทริป (ทริปนี้จบแล้ว)':'🏁 จบทริป / ดูสรุปทั้งหมด';
+  if(!$('xSum').classList.contains('hide'))sumRender(t);
+}
+function catRefresh(){const cur=$('xCat').value;$('xCat').innerHTML=allCats().map(c=>`<option>${c}</option>`).join('')+'<option value="__new">➕ เพิ่มหมวดใหม่…</option>';if(allCats().includes(cur))$('xCat').value=cur}
+$('xCat').onchange=()=>{if($('xCat').value==='__new'){const n=(prompt('ชื่อหมวดใหม่')||'').trim();if(n&&!allCats().includes(n)){S.cats=S.cats||[];S.cats.push(n);save()}catRefresh();if(n)$('xCat').value=n}};
+let SUMD=null;
+function sumRender(t){
+  const it=tripItems(t),tot=it.reduce((s,e)=>s+e.amt,0),days=Math.max(1,Math.round((new Date(t.end)-new Date(t.start))/864e5)+1),pp=Math.max(1,t.people||1);
+  const by={};it.forEach(e=>by[e.cat]=(by[e.cat]||0)+e.amt);
+  const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]),top=[...it].sort((a,b)=>b.amt-a.amt).slice(0,5);
+  const fl=S.fills.filter(x=>x.date>=t.start&&x.date<=t.end).sort((a,b)=>a.odo-b.odo);
+  let fuel='';
+  if(fl.length>=2){const dist=fl[fl.length-1].odo-fl[0].odo,lit=fl.slice(1).reduce((s,x)=>s+x.lit,0),cost=fl.reduce((s,x)=>s+x.total,0);
+    if(dist>0&&lit>0)fuel=`ระยะทางประมาณ ${f2(dist,0)} กม. · น้ำมัน ${f2(cost,0)} บาท · ประมาณ ${f1(dist/lit)} กม./ลิตร · ${f2(cost/dist)} บาท/กม.`}
+  const left=(t.budget||0)-tot,bud=t.budget?(left>=0?`ต่ำกว่างบ ${f2(left,0)} บาท`:`เกินงบ ${f2(-left,0)} บาท`):'';
+  SUMD={t,tot,days,pp,cats,top,fuel,bud,it};
+  const mx=Math.max(1,...cats.map(c=>c[1]));
+  $('xSum').innerHTML=`<h2>🏁 สรุปทริป: ${t.name}</h2><p class="note">${t.start} ถึง ${t.end} · ${days} วัน · ${pp} คน · ${it.length} รายการ</p>
+  <p style="margin:6px 0">ใช้จ่ายทั้งหมด <b style="font-size:24px">${f2(tot,0)} บาท</b>${bud?`<br><span style="color:${left<0?'var(--bad)':'var(--acc)'};font-weight:600">${bud}</span>`:''}</p>
+  <p class="note">เฉลี่ยคนละ ${f2(tot/pp,0)} บาท · วันละ ${f2(tot/days,0)} บาท</p>
+  <h2 style="margin-top:14px">ใช้ไปกับอะไรบ้าง</h2>`+(cats.map(([k,v])=>`<div style="margin-bottom:8px"><div class="item" style="padding:0;border:0"><span>${k}</span><b>${f2(v,0)} ฿ · ${(v/tot*100).toFixed(0)}%</b></div><div class="bar"><i style="width:${v/mx*100}%"></i></div></div>`).join('')||'<p class="note">ยังไม่มีรายการ</p>')+
+  `<h2 style="margin-top:14px">รายจ่ายสูงสุด 5 อันดับ</h2>`+(top.map(e=>`<div class="item"><div>${e.cat}<small>${e.date}${e.note?' · '+e.note:''}</small></div><b>${f2(e.amt)} ฿</b></div>`).join(''))+
+  `<h2 style="margin-top:14px">รายจ่ายรายวัน (บาท)</h2><canvas id="c3"></canvas>`+(fuel?`<h2 style="margin-top:14px">การใช้รถ</h2><p>${fuel}</p>`:'')+
+  `<button class="alt" id="sPng">บันทึกสรุปเป็นรูป</button><button class="alt" id="sCsv2">ดาวน์โหลด CSV</button>`;
+  const d={};it.forEach(e=>d[e.date]=(d[e.date]||0)+e.amt);const ds=Object.keys(d).sort();
+  chart($('c3'),ds.map(k=>k.slice(5)),ds.map(k=>+d[k].toFixed(0)),'bar','#f0a500');
+}
+$('xEnd').onclick=()=>{const t=S.trips.find(x=>x.id===S.cur);if(!t)return;t.done=true;save();$('xSum').classList.remove('hide');sumRender(t);$('xEnd').textContent='🏁 ดูสรุปทริป (ทริปนี้จบแล้ว)';$('xSum').scrollIntoView({behavior:'smooth'})};
+$('xSum').addEventListener('click',e=>{
+  if(e.target.id==='sCsv2')$('xCsv').click();
+  if(e.target.id==='sPng'&&SUMD){const {t,tot,days,pp,cats,top,fuel,bud}=SUMD,W=720,H=170+cats.length*40+80+top.length*30+(fuel?70:0)+300;
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');let y=0;
+    c.fillStyle='#fff';c.fillRect(0,0,W,H);
+    const T=(txt,sz,b,col)=>{y+=sz+10;c.font=(b?'bold ':'')+sz+'px sans-serif';c.fillStyle=col||'#14211f';c.fillText(txt,24,y)};
+    T('สรุปทริป: '+t.name,28,1,'#0e5a4e');T(t.start+' ถึง '+t.end+' · '+days+' วัน · '+pp+' คน',18,0,'#5d6b68');
+    T('ใช้จ่ายทั้งหมด '+f2(tot,0)+' บาท'+(bud?' ('+bud+')':''),26,1);T('เฉลี่ยคนละ '+f2(tot/pp,0)+' บาท · วันละ '+f2(tot/days,0)+' บาท',18,0,'#5d6b68');
+    y+=10;T('ใช้ไปกับอะไรบ้าง',20,1);const mx=Math.max(1,...cats.map(k=>k[1]));
+    cats.forEach(([k,v])=>{T(k+'  '+f2(v,0)+' บาท ('+(v/tot*100).toFixed(0)+'%)',17,0);c.fillStyle='#d5dcd8';c.fillRect(24,y+6,W-48,10);c.fillStyle='#0e8f78';c.fillRect(24,y+6,(W-48)*v/mx,10);y+=12});
+    y+=10;T('รายจ่ายสูงสุด 5 อันดับ',20,1);top.forEach(e=>T(e.cat+(e.note?' ('+e.note+')':'')+'  '+f2(e.amt)+' บาท',16,0));
+    if(fuel){y+=10;T('การใช้รถ',20,1);T(fuel,15,0)}
+    y+=14;c.drawImage($('c3'),24,y,W-48,(W-48)*$('c3').height/$('c3').width);
+    cv.toBlob(bl=>dl('trip-summary-'+t.name+'.png',bl))}
+});
+$('tSub').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;
+  document.querySelectorAll('#tSub .chip').forEach(c=>c.classList.toggle('on',c.dataset.v===v));
+  $('tPlan').classList.toggle('hide',v!=='plan');$('tCost').classList.toggle('hide',v!=='cost');if(v==='cost')costRender()});
+$('xTrip').onchange=()=>{S.cur=$('xTrip').value;save();$('xSum').classList.add('hide');costRender()};
+$('xNew').onclick=()=>$('xNewBox').classList.toggle('hide');
+$('nSave').onclick=()=>{const name=$('nName').value.trim();if(!name)return alert('ใส่ชื่อทริป');
+  let st=$('nStart').value,en=$('nEnd').value;if(en<st)en=st;
+  const t={id:'t'+Date.now(),name,start:st,end:en,budget:+$('nBud').value||0,people:Math.max(1,+$('nPpl').value||1)};
+  S.trips.push(t);S.cur=t.id;save();$('nName').value='';$('xNewBox').classList.add('hide');costRender()};
+$('xAdd').onclick=()=>{const amt=+$('xAmt').value;if(!(amt>0))return alert('กรอกจำนวนเงิน');
+  if($('xCat').value==='__new')return alert('เลือกหมวดก่อน');
+  S.exps.push({id:Date.now(),trip:S.cur,date:$('xDate').value,cat:$('xCat').value,amt,note:$('xNote').value.trim()});
+  save();$('xAmt').value=$('xNote').value='';costRender()};
+$('xList').addEventListener('click',e=>{const id=e.target.dataset.xd;if(id&&confirm('ลบรายการนี้?')){S.exps=S.exps.filter(x=>x.id!=id);save();costRender()}});
+$('xFuel').onchange=()=>{S.incFuel=$('xFuel').checked;save();costRender()};
+$('xDel').onclick=()=>{if(confirm('ลบทริปนี้และรายจ่ายทั้งหมดของทริป?')){S.exps=S.exps.filter(x=>x.trip!==S.cur);S.trips=S.trips.filter(x=>x.id!==S.cur);S.cur=S.trips.length?S.trips[0].id:'';save();costRender()}};
+$('xCsv').onclick=()=>{const t=S.trips.find(x=>x.id===S.cur);if(!t)return;
+  const rows=[['ทริป',t.name],['วันที่','หมวด','จำนวนเงิน','หมายเหตุ']].concat(tripItems(t).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,e.cat,e.amt.toFixed(2),'"'+(e.note||'').replace(/"/g,'""')+'"']));
+  dl('trip-'+t.name+'.csv',new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}))};
 tripRender();
 chips();fillPrice();render();
 window.addEventListener('resize',draw);
